@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MobiTrace — Demo</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    #map {
+      height: 100vh;
+      width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="map"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+  <script>
+    // Initialize map
+    var map = L.map('map').setView([22.5726, 88.3639], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+    }).addTo(map);
+
+    // Example stoppages
+    let stoppages = [
+      { name: "Stop 1", lat: 22.5720, lng: 88.3635 },
+      { name: "Stop 2", lat: 22.5750, lng: 88.3660 },
+      { name: "Stop 3", lat: 22.5805, lng: 88.3705 }
+    ];
+
+    stoppages.forEach(stop => {
+      L.circleMarker([stop.lat, stop.lng], { color: "blue" })
+        .addTo(map)
+        .bindPopup(stop.name);
+    });
+
+    // Example blocked route segment
+    let blockedSegments = [
+      { lat: 22.5740, lng: 88.3650 }
+    ];
+
+    blockedSegments.forEach(block => {
+      L.circleMarker([block.lat, block.lng], { color: "red" })
+        .addTo(map)
+        .bindPopup("Blocked Ahead!");
+    });
+
+    // Function to find nearest stoppage
+    function getNearestStoppage(currentLat, currentLng) {
+      let nearest = null;
+      let minDist = Infinity;
+
+      stoppages.forEach(stop => {
+        let d = Math.sqrt(
+          Math.pow(stop.lat - currentLat, 2) + Math.pow(stop.lng - currentLng, 2)
+        );
+        if (d < minDist) {
+          minDist = d;
+          nearest = stop;
+        }
+      });
+
+      return nearest;
+    }
+
+    // Function to check blocked route
+    function checkBlockedRoute(currentLat, currentLng) {
+      blockedSegments.forEach(block => {
+        let d = Math.sqrt(
+          Math.pow(block.lat - currentLat, 2) + Math.pow(block.lng - currentLng, 2)
+        );
+        if (d < 0.002) { // threshold
+          let nearestStop = getNearestStoppage(currentLat, currentLng);
+          alert(`⚠️ Route blocked ahead! Dropping at nearest stop: ${nearestStop.name}`);
+
+          L.marker([nearestStop.lat, nearestStop.lng])
+            .addTo(map)
+            .bindPopup(`Dropped here: ${nearestStop.name}`)
+            .openPopup();
+        }
+      });
+    }
+
+    // Example bus marker
+    let busMarker = L.marker([22.5730, 88.3640]).addTo(map).bindPopup("Bus");
+
+    // Simulate bus movement
+    let path = [
+      [22.5730, 88.3640],
+      [22.5740, 88.3650], // near blocked segment
+      [22.5755, 88.3665],
+      [22.5780, 88.3680]
+    ];
+
+    let i = 0;
+    setInterval(() => {
+      if (i < path.length) {
+        let [lat, lng] = path[i];
+        busMarker.setLatLng([lat, lng]);
+        checkBlockedRoute(lat, lng);
+        i++;
+      }
+    }, 3000);
+  </script>
+</body>
+
+</html>
